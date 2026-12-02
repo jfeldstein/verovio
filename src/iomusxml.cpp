@@ -1947,20 +1947,23 @@ bool MusicXmlInput::ReadMusicXmlMeasure(
             const pugi::xml_node multiRestNode = child.select_node(".//multiple-rest").node();
             const int multiRestLength = multiRestNode.text().as_int();
             const std::string symbols = multiRestNode.attribute("use-symbols").as_string();
-            MultiRest *multiRest = new MultiRest;
-            if (symbols == "no") {
-                // default by MusicXML specification
-                multiRest->SetBlock(BOOLEAN_true);
-            }
-            else if (symbols == "yes") {
-                multiRest->SetBlock(BOOLEAN_false);
-            }
-            multiRest->SetNum(multiRestLength);
-            Layer *layer = SelectLayer(1, measure);
+            // the multiRest joins whole measures, which belong to the part: it is on every staff of the part
             // notes before the block have advanced the measure time: add the multiRest without filling space for them
             const int durTotal = m_durTotal;
             m_durTotal = 0;
-            this->AddLayerElement(layer, multiRest);
+            for (int staffNum = 1; staffNum <= nbStaves; ++staffNum) {
+                MultiRest *multiRest = new MultiRest;
+                if (symbols == "no") {
+                    // default by MusicXML specification
+                    multiRest->SetBlock(BOOLEAN_true);
+                }
+                else if (symbols == "yes") {
+                    multiRest->SetBlock(BOOLEAN_false);
+                }
+                multiRest->SetNum(multiRestLength);
+                Layer *layer = SelectLayer(staffNum, measure);
+                this->AddLayerElement(layer, multiRest);
+            }
             m_durTotal = durTotal;
             m_multiRests[index] = index + multiRestLength - 1;
             this->ReadMusicXmlAttributes(child, section, measure);
